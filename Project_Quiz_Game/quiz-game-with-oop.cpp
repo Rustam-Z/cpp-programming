@@ -1,6 +1,11 @@
 #include <iostream>
 #include <string>
 #include <Windows.h>
+// inluding some library
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <limits>
 
 using namespace std;
 
@@ -24,7 +29,7 @@ public:
 };
 
 int main_menu_view() {
-	system("color 3F");
+	system("color 3A");
 	cout << "\t\t*************************************************************************************" << endl;
 	cout << "\t\t*****                                                                           *****" << endl;
 	cout << "\t\t*****               H E L L O !  W E L C O M E  T O  T H E 'Q U I Z L E T'      *****" << endl;
@@ -35,35 +40,100 @@ int main_menu_view() {
 	cout << "\t\t*****                                                                           *****" << endl;
 	cout << "\t\t*************************************************************************************" << endl;
 	cout << endl;
+	string press_enter;
 	cout << "Please press enter to start a game..." << endl;
-	cin.get();
-	system("cls");
-	cout << "Please enter your information" << endl;
-	string Name;
-	string Age;
-	cout << "What is your name? ";
-	getline(cin, Name);
-	cout << "How old are you? ";
-	cin >> Age;
-	string Respond;
-	cout << "Are you ready to take the Quiz " << Name << " ? Yes/No. " << endl;
-	cout << "Your choice: ";
-	cin >> Respond;
-	if (Respond == "yes" || Respond == "Yes") 
+	if (!getline(cin, press_enter))
 	{
-		cout << endl;
-		cout << "OK, Good Like!!! " << endl;
-		system("cls");
-	}
-	else
-	{
-		cout << "OK. Goodbye." << endl;
+		cout << "Input ended. Exiting." << endl;
 		return 0;
+	}
+	system("cls");
+	
+	//1. Get a non - empty name
+	cout<< "Please enter your information" << endl;
+	string Name; 
+	while (true) {
+		cout << "What is your name? ";
+		if (!getline(cin, Name)) {
+			cout << "Input ended. Exiting." << endl;
+			return 0;
+		}
+		if (!Name.empty()) {
+			break;
+		}
+		cout << "Name cannot be empty. Please enter your name." << endl;
+	}
+
+	//2. Get a valid age (number between 1 and 120)
+	int Age=0;
+	while (true)
+	{
+		cout << "How old are you? ";
+		if (cin >> Age && Age > 0 && Age <= 120)
+		{
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			break;
+		}
+		if (cin.eof())
+		{
+			cout << "\nInput ended. Exiting." << endl;
+			return 0;
+		}
+		cout << "Invalid age! Please enter a number between 1 and 120." << endl;
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+	}
+	
+	//3. Ask Yes/No and repeat if invalid
+	string Respond;
+	while (true)
+	{
+		cout << "Are you ready to take the Quiz " << Name << " ? Yes/No. " << endl;
+		cout << "Your choice: ";
+
+		if (!(cin >> Respond))
+		{
+			if (cin.eof())
+			{
+				cout << "\nInput ended. Exiting." << endl;
+			}
+			else
+			{
+				cout << "\nInput error occurred. Exiting." << endl;
+			}
+			return 0;
+		}
+
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+		for (char &c : Respond)
+		{
+			c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+		}
+
+		if (Respond == "yes" || Respond == "y")
+		{
+			cout << endl;
+			cout << "OK, Good Luck!!! " << endl;
+			system("cls");
+			return 1;
+		}
+		if (Respond == "no" || Respond == "n")
+		{
+			cout << "OK. Goodbye." << endl;
+			return 0;
+		}
+
+		cout << "Please type Yes or No." << endl;
 	}
 }
 
 int main() {
-	main_menu_view();
+	int start = main_menu_view();
+	// 4. exit from game 
+	if (start == 0) {
+		return 0;
+	}
 
 	Question q1;
 	Question q2;
@@ -121,21 +191,40 @@ int main() {
 	}        //end of the game
 	else
 	{
+		// 6. input validation
 		cout << "Sorry, you failed the Quiz!" << endl;
-		cout << "Do you want to try again ? Yes/No " << endl;
-		string play_again;
-		cout << "Your choice: ";
-		cin >> play_again;
-		if (play_again == "yes" || play_again == "Yes")
-		{
-			main();
-		}
-		else
-		{
-			cout << "OK. Goodbye." << endl;
-			return 0;
-		}
 
+		while(true)
+		{
+			cout << "Do you want to try again ? Yes/No " << endl;
+			cout << "Your choice: ";
+
+			string play_again;
+			if (!getline(cin, play_again))
+			{
+				cout << "\nInput ended. Exiting." << endl;
+				return 0;
+			}
+
+			for (char &c : play_again)
+			{
+				c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+			}
+
+			if (play_again == "yes" || play_again == "y")
+			{
+				break;
+			}
+			else if (play_again == "no" || play_again == "n")
+			{
+				cout << "OK. Goodbye." << endl;
+				return 0;
+			}
+			else
+			{
+				cout << "Invalid choice. Please type Yes or No." << endl;
+			}
+		}
 	}                 
 
 	system("pause");
@@ -165,7 +254,22 @@ void Question::askQuestion() {
 
 
 	cout << "Answer: ";
-	cin >> Guess;
+	
+	//7. input validation for the answer
+	while (true) {
+		if (cin >> Guess && (Guess >= 1 && Guess <= 4)) {
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			break;
+		}
+		if (cin.eof()) {
+			cout << "\nInput ended. Exiting." << endl;
+			exit(0);
+		}
+		cout << "Invalid input! Please enter a number between 1 and 4." << endl;
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+	}
 
 	if (Guess == Correct_Answer) 
 	{
@@ -187,4 +291,4 @@ void Question::askQuestion() {
 
 
 
-
+// end of the program
